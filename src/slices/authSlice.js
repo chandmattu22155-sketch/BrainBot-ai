@@ -15,7 +15,6 @@ export const signUpUser = createAsyncThunk(
           password
         );
 
-      // return userCredential.user;
       return serializeUser(userCredential.user);
 
     } catch (error) {
@@ -41,7 +40,6 @@ export const loginUser = createAsyncThunk(
           password
         );
 
-      // return userCredential.user;
       return serializeUser(userCredential.user);
 
     } catch (error) {
@@ -67,7 +65,6 @@ export const googleLogin = createAsyncThunk(
           googleProvider
         );
 
-      // return result.user;
       return serializeUser(result.user);
 
     } catch (error) {

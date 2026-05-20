@@ -6,7 +6,7 @@ const API_KEY = import.meta.env.VITE_GROQ_API_KEY;
 
 export const sendMessageAsync = createAsyncThunk(
   "chat/sendMessage",
-  async ({ message, conversationId, userId,  existingMessages = []  }, thunkAPI) => {
+  async ({ message, conversationId, userId, existingMessages = [], isEdit = false }, thunkAPI) => {
     try {
       if (!API_KEY) {
         return thunkAPI.rejectWithValue("Missing API Key");
@@ -17,32 +17,19 @@ export const sendMessageAsync = createAsyncThunk(
       }
 
 
-
-      const formattedMessage = existingMessages.slice(-10).map((m) => ({
+      const conversationHistory = existingMessages.map((m) => ({
         role: m.role,
         content: m.content,
+      }));
 
-      }))
-
-     if (existingMessages.length === 0) {
-  formattedMessage.push({
-    role: "user",
-    content: message,
-  });
-}
-
-
-
-
-
-
+      
+      conversationHistory.push({ role: "user", content: message });
 
       const response = await axios.post(
         "https://api.groq.com/openai/v1/chat/completions",
         {
           model: "llama-3.3-70b-versatile",
-          // messages: [{ role: "user", content: message }],
-          messages: formattedMessage,
+          messages: conversationHistory,
           temperature: 0.7,
         },
         {
@@ -55,22 +42,13 @@ export const sendMessageAsync = createAsyncThunk(
 
       const aiReply = response.data.choices[0].message.content;
 
-      // await saveChatToFirestore(
-      //   userId,
-      //   conversationId,
-      //   message,
-      //   aiReply,
-
-      // );
-
-
       await saveChatToFirestore(
-  userId,
-  conversationId,
-  message,
-  aiReply,
-  existingMessages.length > 0 ? "replace" : "append"
-);
+        userId,
+        conversationId,
+        message,
+        aiReply,
+        isEdit ? "replace" : "append"
+      );
 
       return {
         userMessage: message,
@@ -83,6 +61,3 @@ export const sendMessageAsync = createAsyncThunk(
     }
   }
 );
-
-
-

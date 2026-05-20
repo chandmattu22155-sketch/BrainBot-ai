@@ -72,13 +72,17 @@ function LandingPage() {
       dispatch(setConversation(convId));
     }
 
+   
+
     dispatch(
-      sendMessageAsync({
-        message: input,
-        conversationId: convId,
-        userId: user.uid,
-        isEdit: false,
-      })
+  sendMessageAsync({
+    message: input,
+    conversationId: convId,
+    userId: user.uid,
+    isEdit: false,
+    existingMessages: messages,   
+  })
+
     ).then(() => {
       loadConversationsList(user.uid).then(list => dispatch(setConversations(list)));
     });
@@ -145,36 +149,36 @@ function LandingPage() {
   };
 
   const handleSaveEdit = async () => {
-    if (!editedText.trim() || loading) return;
+  if (!editedText.trim() || loading) return;
 
-    const convId = currentConversationId;
-    const editedIndex = messages.findIndex((m) => m.id === editingMessageId);
-    if (editedIndex === -1) return;
+  const convId = currentConversationId;
+  const editedIndex = messages.findIndex((m) => m.id === editingMessageId);
+  if (editedIndex === -1) return;
 
-    const trimmedMessages = messages.slice(0, editedIndex);
-    const updatedUserMessage = {
-      ...messages[editedIndex],
-      content: editedText,
-    };
-    
-    const finalPriorMessages = [...trimmedMessages, updatedUserMessage];
-    dispatch(setMessages(finalPriorMessages));
-
-    setEditingMessageId(null);
-    setEditedText("");
-
-    dispatch(
-      sendMessageAsync({
-        message: editedText,
-        conversationId: convId,
-        userId: user.uid,
-        isEdit: true, 
-        existingMessages: finalPriorMessages, 
-      })
-    ).then(() => {
-      loadConversationsList(user.uid).then(list => dispatch(setConversations(list)));
-    });
+  const trimmedMessages = messages.slice(0, editedIndex);
+  const updatedUserMessage = {
+    ...messages[editedIndex],
+    content: editedText,
   };
+  
+  const finalPriorMessages = [...trimmedMessages, updatedUserMessage];
+  dispatch(setMessages(finalPriorMessages));  
+
+  setEditingMessageId(null);
+  setEditedText("");
+
+  dispatch(
+    sendMessageAsync({
+      message: editedText,
+      conversationId: convId,
+      userId: user.uid,
+      isEdit: true,       
+      existingMessages: finalPriorMessages,
+    })
+  ).then(() => {
+    loadConversationsList(user.uid).then(list => dispatch(setConversations(list)));
+  });
+};
 
   const handleLogout = async () => {
     try {
