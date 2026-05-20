@@ -15,7 +15,8 @@ export const signUpUser = createAsyncThunk(
           password
         );
 
-      return userCredential.user;
+      // return userCredential.user;
+      return serializeUser(userCredential.user);
 
     } catch (error) {
 
@@ -40,7 +41,8 @@ export const loginUser = createAsyncThunk(
           password
         );
 
-      return userCredential.user;
+      // return userCredential.user;
+      return serializeUser(userCredential.user);
 
     } catch (error) {
 
@@ -65,7 +67,8 @@ export const googleLogin = createAsyncThunk(
           googleProvider
         );
 
-      return result.user;
+      // return result.user;
+      return serializeUser(result.user);
 
     } catch (error) {
 
@@ -96,6 +99,15 @@ export const logoutUser = createAsyncThunk(
     }
   }
 );
+
+
+const serializeUser = (user) => ({
+  uid: user.uid,
+  email: user.email,
+  displayName: user.displayName,
+  photoURL: user.photoURL,
+});
+
 
 
 const authSlice = createSlice({

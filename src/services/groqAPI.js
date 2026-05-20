@@ -24,10 +24,15 @@ export const sendMessageAsync = createAsyncThunk(
 
       }))
 
-      formattedMessage.push({
-        role: "user",
-        content: message,
-      })
+     if (existingMessages.length === 0) {
+  formattedMessage.push({
+    role: "user",
+    content: message,
+  });
+}
+
+
+
 
 
 
@@ -36,7 +41,8 @@ export const sendMessageAsync = createAsyncThunk(
         "https://api.groq.com/openai/v1/chat/completions",
         {
           model: "llama-3.3-70b-versatile",
-          messages: [{ role: "user", content: message }],
+          // messages: [{ role: "user", content: message }],
+          messages: formattedMessage,
           temperature: 0.7,
         },
         {
@@ -49,13 +55,22 @@ export const sendMessageAsync = createAsyncThunk(
 
       const aiReply = response.data.choices[0].message.content;
 
-      await saveChatToFirestore(
-        userId,
-        conversationId,
-        message,
-        aiReply,
+      // await saveChatToFirestore(
+      //   userId,
+      //   conversationId,
+      //   message,
+      //   aiReply,
 
-      );
+      // );
+
+
+      await saveChatToFirestore(
+  userId,
+  conversationId,
+  message,
+  aiReply,
+  existingMessages.length > 0 ? "replace" : "append"
+);
 
       return {
         userMessage: message,

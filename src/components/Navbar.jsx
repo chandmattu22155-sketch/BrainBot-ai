@@ -4,6 +4,8 @@ import { FiSun, FiMoon } from "react-icons/fi";
 import { useDispatch, useSelector } from "react-redux";
 import { toggleTheme } from "../slices/AppSlice";
 
+
+
 function Navbar() {
   const dispatch = useDispatch();
   const mode = useSelector((state) => state.app.mode);
