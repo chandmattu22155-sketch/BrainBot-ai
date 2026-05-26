@@ -5,6 +5,7 @@ import { saveChatToFirestore } from "../services/chatServices";
 const API_KEY = import.meta.env.VITE_GROQ_API_KEY;
 
 export const sendMessageAsync = createAsyncThunk(
+
   "chat/sendMessage",
   async ({ message, conversationId, userId, existingMessages = [], isEdit = false }, thunkAPI) => {
     try {
@@ -21,7 +22,6 @@ export const sendMessageAsync = createAsyncThunk(
         role: m.role,
         content: m.content,
       }));
-
       
       conversationHistory.push({ role: "user", content: message });
 

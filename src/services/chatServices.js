@@ -3,6 +3,7 @@ import { doc, getDoc, updateDoc, setDoc, collection, getDocs, deleteDoc,} from "
 import { db } from "../firebase/firebase";
 
 export const loadChatsFromFirestore = async (userId, conversationId) => {
+
   const ref = doc(db, "users", userId, "conversations", conversationId);
   const snapshot = await getDoc(ref);
 
@@ -13,13 +14,7 @@ export const loadChatsFromFirestore = async (userId, conversationId) => {
   return [];
 };
 
-export const saveChatToFirestore = async (
-  userId,
-  conversationId,
-  userMessage,
-  aiMessage,
-  mode = "append"
-) => {
+export const saveChatToFirestore = async (userId,conversationId,userMessage,aiMessage,mode = "append") => {
   const ref = doc(db, "users", userId, "conversations", conversationId);
   const snap = await getDoc(ref);
 
@@ -51,6 +46,7 @@ export const saveChatToFirestore = async (
     });
   }
 
+  
   else {
     const oldMessages = snap.data().messages || [];
 

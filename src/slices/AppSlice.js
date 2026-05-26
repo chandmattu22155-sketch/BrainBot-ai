@@ -45,21 +45,20 @@ const AppSlice = createSlice({
 
   extraReducers: (builder) => {
     builder
-     
 
       .addCase(sendMessageAsync.pending, (state, action) => {
-  state.loading = true;
-  state.error = null;
+        state.loading = true;
+        state.error = null;
 
-  const { isEdit, message } = action.meta.arg;
-  if (!isEdit) {
-    state.messages.push({
-      id: Date.now(),
-      role: "user",
-      content: message,
-    });
-  }
-})
+        const { isEdit, message } = action.meta.arg;
+        if (!isEdit) {
+          state.messages.push({
+            id: Date.now(),
+            role: "user",
+            content: message,
+          });
+        }
+      })
 
       .addCase(sendMessageAsync.fulfilled, (state, action) => {
         state.loading = false;

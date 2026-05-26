@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { toggleTheme, setConversation, clearChat, setMessages, setConversations } from "../slices/AppSlice";
-import {  PanelLeftClose, PanelLeftOpen, Plus, Send, Loader2, Copy, Check, LogOut, MessageSquare, Trash2, Edit2 } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Plus, Send, Loader2, Copy, Check, LogOut, MessageSquare, Trash2, Edit2, Sparkles, X, Menu } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { sendMessageAsync } from "../services/groqAPI";
 import { logoutUser } from "../slices/authSlice";
 import { loadChatsFromFirestore, loadConversationsList, deleteChatFromFirestore } from "../services/chatServices";
 import { FiSun, FiMoon } from "react-icons/fi";
-
+import { motion, AnimatePresence } from "framer-motion";
 
 function LandingPage() {
   const [input, setInput] = useState("");
@@ -29,6 +29,20 @@ function LandingPage() {
   const currentConversationId = useSelector((state) => state.app.currentConversationId);
   const conversations = useSelector((state) => state.app.conversations);
   const error = useSelector((state) => state.app.error);
+
+  // Responsive sidebar handling on window resize
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 768) {
+        setIsSidebarOpen(false); // Mobile screen pr auto-collapse
+      } else {
+        setIsSidebarOpen(true);
+      }
+    };
+    handleResize(); // Initial check
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -59,30 +73,22 @@ function LandingPage() {
 
   const handleSend = () => {
     if (!input.trim() || loading) return;
-
-    if (!user?.uid) {
-      console.error("User not logged in");
-      return;
-    }
+    if (!user?.uid) return;
 
     let convId = currentConversationId;
-
     if (!convId) {
       convId = Date.now().toString();
       dispatch(setConversation(convId));
     }
 
-   
-
     dispatch(
-  sendMessageAsync({
-    message: input,
-    conversationId: convId,
-    userId: user.uid,
-    isEdit: false,
-    existingMessages: messages,   
-  })
-
+      sendMessageAsync({
+        message: input,
+        conversationId: convId,
+        userId: user.uid,
+        isEdit: false,
+        existingMessages: messages,   
+      })
     ).then(() => {
       loadConversationsList(user.uid).then(list => dispatch(setConversations(list)));
     });
@@ -97,21 +103,20 @@ function LandingPage() {
     if (user) {
       loadConversationsList(user.uid).then(list => dispatch(setConversations(list)));
     }
+    if (window.innerWidth < 768) setIsSidebarOpen(false); // Mobile par auto close sidebar after select
   };
 
- 
-
-
-
   const selectConversation = (convId) => {
-  if (convId === currentConversationId) return;
-
-  dispatch(setConversation(convId));
-
-  loadChatsFromFirestore(user.uid, convId).then((chats) => {
-    dispatch(setMessages(chats)); 
-  });
-};
+    if (convId === currentConversationId) {
+      if (window.innerWidth < 768) setIsSidebarOpen(false);
+      return;
+    }
+    dispatch(setConversation(convId));
+    loadChatsFromFirestore(user.uid, convId).then((chats) => {
+      dispatch(setMessages(chats)); 
+    });
+    if (window.innerWidth < 768) setIsSidebarOpen(false); // Mobile par auto close sidebar after select
+  };
 
   const handleDeleteChat = async (e, convId) => {
     e.stopPropagation();
@@ -122,7 +127,6 @@ function LandingPage() {
         if (typeof deleteChatFromFirestore === "function") {
           await deleteChatFromFirestore(user.uid, convId);
         }
-
         const list = await loadConversationsList(user.uid);
         dispatch(setConversations(list));
 
@@ -143,42 +147,41 @@ function LandingPage() {
   };
 
   const handleEditMessage = (msg) => {
-
     setEditingMessageId(msg.id);
     setEditedText(msg.content);
   };
 
   const handleSaveEdit = async () => {
-  if (!editedText.trim() || loading) return;
+    if (!editedText.trim() || loading) return;
 
-  const convId = currentConversationId;
-  const editedIndex = messages.findIndex((m) => m.id === editingMessageId);
-  if (editedIndex === -1) return;
+    const convId = currentConversationId;
+    const editedIndex = messages.findIndex((m) => m.id === editingMessageId);
+    if (editedIndex === -1) return;
 
-  const trimmedMessages = messages.slice(0, editedIndex);
-  const updatedUserMessage = {
-    ...messages[editedIndex],
-    content: editedText,
+    const trimmedMessages = messages.slice(0, editedIndex);
+    const updatedUserMessage = {
+      ...messages[editedIndex],
+      content: editedText,
+    };
+    
+    const finalPriorMessages = [...trimmedMessages, updatedUserMessage];
+    dispatch(setMessages(finalPriorMessages));  
+
+    setEditingMessageId(null);
+    setEditedText("");
+
+    dispatch(
+      sendMessageAsync({
+        message: editedText,
+        conversationId: convId,
+        userId: user.uid,
+        isEdit: true,         
+        existingMessages: finalPriorMessages,
+      })
+    ).then(() => {
+      loadConversationsList(user.uid).then(list => dispatch(setConversations(list)));
+    });
   };
-  
-  const finalPriorMessages = [...trimmedMessages, updatedUserMessage];
-  dispatch(setMessages(finalPriorMessages));  
-
-  setEditingMessageId(null);
-  setEditedText("");
-
-  dispatch(
-    sendMessageAsync({
-      message: editedText,
-      conversationId: convId,
-      userId: user.uid,
-      isEdit: true,       
-      existingMessages: finalPriorMessages,
-    })
-  ).then(() => {
-    loadConversationsList(user.uid).then(list => dispatch(setConversations(list)));
-  });
-};
 
   const handleLogout = async () => {
     try {
@@ -190,139 +193,221 @@ function LandingPage() {
     }
   };
 
-
   useEffect(() => {
-  if (!user) return;
-
-  const savedConvId = localStorage.getItem("currentConversationId");
-
-  if (savedConvId) {
-    dispatch(setConversation(savedConvId));
-
-    loadChatsFromFirestore(user.uid, savedConvId).then((chats) => {
-      dispatch(setMessages(chats));
-    });
-  }
-}, [user, dispatch]);
+    if (!user) return;
+    const savedConvId = localStorage.getItem("currentConversationId");
+    if (savedConvId) {
+      dispatch(setConversation(savedConvId));
+      loadChatsFromFirestore(user.uid, savedConvId).then((chats) => {
+        dispatch(setMessages(chats));
+      });
+    }
+  }, [user, dispatch]);
 
   return (
-    <div className={`flex h-screen w-full transition-colors duration-300 bg-slate-50 text-slate-900 dark:bg-[#0f172a] dark:text-white ${isDark ? "dark" : ""}`}>
-      <aside className={`${isSidebarOpen ? "w-72" : "w-20"} transition-all duration-300 flex flex-col border-r bg-white border-slate-200 dark:bg-[#1e293b] dark:border-slate-700`}>
-        <div className="p-4 flex items-center justify-between">
-          {isSidebarOpen && (
-            <Link to="/">
-              <span className="font-black text-lg tracking-tight">BRAINBOT AI</span>
+    <div className={`flex h-screen w-full transition-colors duration-300 bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 ${isDark ? "dark" : ""}`}>
+      
+      <AnimatePresence>
+        {isSidebarOpen && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setIsSidebarOpen(false)}
+            className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs z-30 md:hidden"
+          />
+        )}
+      </AnimatePresence>
+
+      <aside 
+        className={`fixed md:static inset-y-0 left-0 h-screen md:h-auto z-40 flex flex-col border-r bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-900/80 backdrop-blur-xl transition-transform duration-300 ease-in-out
+          ${isSidebarOpen ? "translate-x-0 w-80 shadow-2xl md:shadow-none" : "-translate-x-full md:translate-x-0 w-0 md:w-20 overflow-hidden"}`}
+      >
+        <div className="p-4 flex items-center justify-between h-16 border-b border-slate-100 dark:border-slate-900 flex-shrink-0">
+          {(isSidebarOpen || window.innerWidth < 768) && (
+            <Link to="/" className="flex items-center gap-2 group">
+              <Sparkles className="w-5 h-5 text-emerald-500 animate-pulse" />
+              <span className="font-black text-xl tracking-tight bg-gradient-to-r from-emerald-600 to-teal-600 dark:from-emerald-400 dark:to-cyan-400 bg-clip-text text-transparent">
+                BRAINBOT AI
+              </span>
             </Link>
           )}
-          <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-2 rounded-lg hover:bg-blue-500/10 text-blue-500">
-            {isSidebarOpen ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
-          </button>
-        </div>
-
-        <div className="px-3 mb-4">
-          <button
-            onClick={handleNewChat}
-            className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white py-3 mt-2 rounded-xl shadow-lg font-medium"
+          <button 
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)} 
+            className="p-2 rounded-xl transition-colors text-slate-500 hover:text-emerald-500 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
-            <Plus size={20} />
-            {isSidebarOpen && <span>New Chat</span>}
+            <PanelLeftClose size={20} />
           </button>
         </div>
 
-        {isSidebarOpen && (
-          <div className="px-3 m-4">
-            <h3 className="text-2xl font-black tracking-wider text-black dark:text-white">Recent</h3>
-          </div>
-        )}
+        <div className="p-4 flex-shrink-0">
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={handleNewChat}
+            className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 py-3.5 rounded-xl font-bold text-sm tracking-wide shadow-lg shadow-emerald-500/10"
+          >
+            <Plus size={18} strokeWidth={2.5} />
+            <span>NEW AGENT NODE</span>
+          </motion.button>
+        </div>
 
-        <div className="flex-1 overflow-y-auto px-3 space-y-2">
-          {conversations.map((conv) => (
-            <div
-              key={conv.id}
-              onClick={() => selectConversation(conv.id)}
-              className={`group/item w-full flex items-center justify-between p-3 rounded-xl transition-all text-left cursor-pointer ${
-                currentConversationId === conv.id
-                  ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300"
-                  : "hover:bg-slate-100 dark:hover:bg-slate-800"
-              }`}
-            >
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                {isSidebarOpen && <MessageSquare size={18} className="flex-shrink-0" />}
-                {isSidebarOpen && (
-                  <span className="truncate text-sm">{conv.title || "Untitled Chat"}</span>
-                )}
-              </div>
-              {isSidebarOpen && (
+        <div className="px-5 mt-2 mb-2 flex-shrink-0">
+          <h3 className="text-xs font-bold tracking-widest text-slate-400 dark:text-slate-500 uppercase">Recent Matrix</h3>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1 scrollbar-thin">
+          <AnimatePresence>
+            {conversations.map((conv) => (
+              <motion.div
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -10 }}
+                key={conv.id}
+                onClick={() => selectConversation(conv.id)}
+                className={`group/item w-full flex items-center justify-between p-3 rounded-xl transition-all duration-200 text-left cursor-pointer border ${
+                  currentConversationId === conv.id
+                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-semibold shadow-inner"
+                    : "bg-transparent border-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <MessageSquare size={18} className={`flex-shrink-0 ${currentConversationId === conv.id ? "text-emerald-500" : "text-slate-400"}`} />
+                  <span className="truncate text-sm tracking-wide">{conv.title || "Neural History Token"}</span>
+                </div>
                 <button
                   onClick={(e) => handleDeleteChat(e, conv.id)}
-                  className="opacity-0 group-hover/item:opacity-100 p-1 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-all ml-2"
-                  title="Delete Chat"
+                  className="opacity-100 md:opacity-0 group-hover/item:opacity-100 p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-all ml-2"
+                  title="Purge Node"
                 >
-                  <Trash2 size={15} />
+                  <Trash2 size={14} />
                 </button>
-              )}
-            </div>
-          ))}
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
       </aside>
 
-      <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="h-16 flex items-center justify-between px-6 border-b bg-white border-slate-200 dark:bg-[#1e293b]/50 dark:border-slate-700">
-          <Link to="/">
-            <h3 className="font-bold text-lg">BrainBot AI</h3>
-          </Link>
-          <div className="flex items-center gap-3 relative">
-            <button onClick={() => dispatch(toggleTheme())} className="p-2.5 rounded-full border  bg-slate-100 dark:bg-slate-800 dark:text-amber-300">
-              {isDark ? <FiSun size={20} fill="currentColor" /> : <FiMoon size={20} fill="currentColor" />}
-            </button>
-            <div className="relative">
-              <button onClick={() => setShowLogoutModal(!showLogoutModal)} className="p-2.5 rounded-full border bg-slate-100 hover:bg-red-100 dark:bg-slate-800 dark:hover:bg-red-500/20 text-red-500 transition">
-                <LogOut size={20} />
+      <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative w-full">
+        <div className="absolute inset-0 bg-[radial-gradient(#10b98108_1px,transparent_1px)] dark:bg-[radial-gradient(#10b98115_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none z-0" />
+
+        <header className="h-16 flex items-center justify-between px-4 md:px-6 border-b bg-white/80 border-slate-200 dark:bg-slate-950/80 dark:border-slate-900 backdrop-blur-md z-10 flex-shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {!isSidebarOpen && (
+              <button 
+                onClick={() => setIsSidebarOpen(true)}
+                className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-emerald-500"
+              >
+                <Menu size={20} />
               </button>
-              {showLogoutModal && (
-                <div className="absolute right-0 top-14 w-72 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl p-4 z-50">
-                  <div className="mb-4">
-                    <h3 className="font-bold text-lg">Logout</h3>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 break-all">{user?.email}</p>
-                  </div>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">Are you sure you want to logout?</p>
-                  <div className="flex justify-end gap-2">
-                    <button onClick={() => setShowLogoutModal(false)} className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">Cancel</button>
-                    <button onClick={handleLogout} className="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white">Logout</button>
-                  </div>
-                </div>
-              )}
-            </div>
+            )}
+            <h3 className="font-extrabold text-sm md:text-base tracking-wide bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-300 bg-clip-text text-transparent truncate">
+              {currentConversationId ? "Active Neural Thread" : "Core BrainBot Intelligence"}
+            </h3>
+          </div>
+          
+          <div className="flex items-center gap-2 md:gap-3 flex-shrink-0">
+            <button 
+              onClick={() => dispatch(toggleTheme())} 
+              className="p-2 md:p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/60 hover:bg-slate-200/50 dark:bg-slate-900 dark:text-emerald-400 dark:hover:bg-slate-800 transition-colors"
+            >
+              {isDark ? <FiSun size={17} className="text-emerald-400" /> : <FiMoon size={17} className="text-slate-600" />}
+            </button>
+            
+            <button 
+              onClick={() => setShowLogoutModal(true)} 
+              className="p-2 md:p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/60 hover:bg-red-50 dark:bg-slate-900 dark:hover:bg-red-500/10 text-red-500 transition-colors"
+            >
+              <LogOut size={17} />
+            </button>
           </div>
         </header>
 
-        <section ref={scrollRef} className="flex-1 overflow-y-auto p-6 scroll-smooth">
-          <div className="max-w-4xl mx-auto space-y-6">
+        <AnimatePresence>
+          {showLogoutModal && (
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center z-[9999] p-4"
+              onClick={() => setShowLogoutModal(false)}
+            >
+              <motion.div 
+                initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 20, scale: 0.95 }}
+                transition={{ type: "spring", duration: 0.4 }}
+                className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl p-5 md:p-6 relative"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="mb-4">
+                  <h3 className="font-extrabold text-lg text-slate-900 dark:text-white">Disconnect Node</h3>
+                  <p className="text-xs text-slate-400 mt-1 break-all font-medium">{user?.email}</p>
+                </div>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
+                  Are you sure you want to log out from this active session?
+                </p>
+                <div className="flex justify-end gap-3 text-xs font-bold">
+                  <button 
+                    onClick={() => setShowLogoutModal(false)} 
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button 
+                    onClick={handleLogout} 
+                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-500 to-rose-600 hover:opacity-90 text-white shadow-md shadow-red-500/20 transition-all"
+                  >
+                    Logout
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <section ref={scrollRef} className="flex-1 overflow-y-auto p-4 md:p-6 scroll-smooth z-10 scrollbar-thin">
+          <div className="max-w-3xl mx-auto space-y-6">
             {error && (
-              <div className="bg-red-100 dark:bg-red-900/30 text-red-700 p-4 rounded-xl text-center">
-                Error: {error}
+              <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 p-4 rounded-xl text-center text-sm font-semibold">
+                Critical Exception: {error}
               </div>
             )}
+            
             {messages.length === 0 && !loading && !error && (
-              <div className="text-center mt-20">
-                <div className="w-20 h-20 rounded-3xl mb-6 flex items-center justify-center text-4xl shadow-xl mx-auto bg-blue-50 dark:bg-slate-800">👋</div>
-                <h2 className="text-3xl font-bold mb-2">Welcome to the Future</h2>
-                <p className="text-slate-500 dark:text-slate-400">How can I help you today?</p>
-              </div>
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+                className="text-center mt-16 md:mt-24 px-4"
+              >
+                <div className="w-16 h-16 md:w-20 md:h-20 rounded-3xl mb-6 flex items-center justify-center text-2xl md:text-3xl shadow-xl shadow-emerald-500/5 mx-auto bg-gradient-to-br from-emerald-500/10 to-teal-500/10 border border-emerald-500/20 text-emerald-500 animate-bounce">
+                  ⚡
+                </div>
+                <h2 className="text-2xl md:text-3xl font-black mb-2 tracking-tight bg-gradient-to-r from-slate-900 to-slate-600 dark:from-white dark:to-slate-400 bg-clip-text text-transparent">
+                  Initiate BrainBot Protocol
+                </h2>
+                <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto font-medium">
+                  Systems fully optimized. Ask a calculation, structural component edit, or logic optimization.
+                </p>
+              </motion.div>
             )}
 
             {messages.map((msg, index) => (
-              <div
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
                 key={msg.id || index}
                 className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
               >
                 <div
-                  className={`relative group ${
-                    editingMessageId === msg.id ? "w-full max-w-2xl" : "max-w-[85%]"
-                  } p-4 rounded-2xl shadow-sm ${
+                  className={`relative group transition-all duration-200 ${
+                    editingMessageId === msg.id ? "w-full max-w-2xl" : "max-w-[90%] md:max-w-[85%]"
+                  } p-3.5 md:p-4 rounded-2xl ${
                     msg.role === "user"
-                      ? "bg-blue-600 text-white rounded-tr-none"
-                      : "bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-tl-none"
+                      ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-tr-none shadow-md shadow-emerald-600/5"
+                      : "bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-tl-none shadow-sm"
                   }`}
                 >
                   {editingMessageId === msg.id ? (
@@ -331,93 +416,103 @@ function LandingPage() {
                         value={editedText}
                         onChange={(e) => setEditedText(e.target.value)}
                         rows={4}
-                        className="w-full min-h-[140px] max-h-64 overflow-y-auto p-4 rounded-2xl bg-white/10 dark:bg-slate-700 border border-white/20 outline-none text-sm resize-y"
+                        className="w-full min-h-[120px] max-h-64 overflow-y-auto p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white outline-none focus:border-emerald-500 text-sm font-medium resize-none"
                       />
-                      <div className="flex justify-end gap-2">
+                      <div className="flex justify-end gap-2 text-xs font-bold">
                         <button
                           onClick={() => {
                             setEditingMessageId(null);
                             setEditedText("");
                           }}
-                          className="px-2 py-2 rounded-xl bg-white  dark:bg-white dark:hover:bg-white text-black dark:text-black transition"
+                          className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:opacity-90 transition text-slate-700 dark:text-slate-300"
                         >
                           Cancel
                         </button>
                         <button
                           onClick={handleSaveEdit}
-                          className="px-4 py-2 rounded-xl bg-white text-black transition"
+                          className="px-4 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 hover:opacity-90 transition"
                         >
-                          Save
+                          Update
                         </button>
                       </div>
                     </div>
                   ) : (
                     <>
-                      <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                      <div className="whitespace-pre-wrap text-xs md:text-sm leading-relaxed tracking-wide font-medium break-words">
                         {typeof msg.content === "string" ? msg.content : "No response content"}
                       </div>
+                      
                       {msg.role === "user" ? (
-                        <div className="absolute -left-16 top-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="absolute -bottom-7 right-0 md:bottom-auto md:right-auto md:-left-20 md:top-2 flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-150 z-20 bg-slate-50 dark:bg-slate-950 md:bg-transparent p-0.5 rounded-lg border md:border-0 border-slate-200 dark:border-slate-800">
                           <button
                             onClick={() => copyToClipboard(msg.content, index)}
-                            className="p-2 text-slate-400 hover:text-blue-500"
-                            title="Copy Message"
+                            className="p-1 md:p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-emerald-500 shadow-xs"
+                            title="Copy Prompt"
                           >
-                            {copiedIndex === index ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
+                            {copiedIndex === index ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
                           </button>
                           <button
                             onClick={() => handleEditMessage(msg)}
-                            className="p-2 text-slate-400 hover:text-blue-500"
-                            title="Edit Message"
+                            className="p-1 md:p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-emerald-500 shadow-xs"
+                            title="Mutate Prompt"
                           >
-                            <Edit2 size={16} />
+                            <Edit2 size={13} />
                           </button>
                         </div>
                       ) : (
                         <button
                           onClick={() => copyToClipboard(msg.content, index)}
-                          className="absolute -right-10 top-2 p-2 opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-blue-500"
-                          title="Copy Response"
+                          className="absolute -bottom-7 left-0 md:bottom-auto md:left-auto md:-right-10 md:top-2 p-1 md:p-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-150 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-400 hover:text-emerald-500 shadow-xs z-20"
+                          title="Copy Output String"
                         >
-                          {copiedIndex === index ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
+                          {copiedIndex === index ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
                         </button>
                       )}
                     </>
                   )}
                 </div>
-              </div>
+              </motion.div>
             ))}
 
             {loading && (
-              <div className="flex items-center gap-3 text-blue-500 font-medium p-4 bg-blue-50/50 dark:bg-blue-900/20 w-fit rounded-2xl">
-                <Loader2 className="animate-spin" size={20} />
-                <span className="text-sm">BrainBot is thinking...</span>
-              </div>
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="flex items-center gap-3 text-emerald-500 dark:text-emerald-400 font-bold p-3.5 bg-emerald-500/5 dark:bg-emerald-500/10 border border-emerald-500/10 w-fit rounded-2xl shadow-xs"
+              >
+                <Loader2 className="animate-spin text-emerald-500" size={16} strokeWidth={2.5} />
+                <span className="text-[11px] tracking-wider uppercase">BrainBot Thinking....</span>
+              </motion.div>
             )}
           </div>
         </section>
 
-        <footer className="p-6 max-w-4xl w-full mx-auto">
-          <div className="relative flex items-center rounded-2xl border p-2 shadow-2xl bg-white border-slate-200 focus-within:ring-2 ring-blue-500/20 dark:bg-slate-800 dark:border-slate-700">
+        <footer className="p-4 md:p-6 max-w-3xl w-full mx-auto z-10 flex-shrink-0">
+          <div className="relative flex items-center rounded-2xl border p-1.5 shadow-2xl bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800 focus-within:border-emerald-500/50 dark:focus-within:border-emerald-400/30 focus-within:ring-4 focus-within:ring-emerald-500/5 transition-all duration-300">
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSend()}
               placeholder="Ask anything..."
-              className="flex-1 bg-transparent px-4 py-3 outline-none text-base dark:placeholder:text-white placeholder:text-black"
+              className="flex-1 bg-transparent px-3 md:px-4 py-2.5 md:py-3 outline-none text-xs md:text-sm font-medium dark:text-white dark:placeholder:text-slate-500 placeholder:text-slate-400 min-w-0"
             />
-            <button
+            <motion.button
+              whileHover={{ scale: input.trim() && !loading ? 1.04 : 1 }}
+              whileTap={{ scale: input.trim() && !loading ? 0.96 : 1 }}
               onClick={handleSend}
               disabled={loading || !input.trim()}
-              className={`p-3 rounded-xl transition-all transform active:scale-95 shadow-md ${
+              className={`p-2.5 md:p-3 rounded-xl transition-all shadow-md flex-shrink-0 ${
                 loading || !input.trim()
-                  ? "bg-slate-300 dark:bg-slate-700 cursor-not-allowed text-slate-500"
-                  : "bg-blue-600 hover:bg-blue-700 text-white"
+                  ? "bg-slate-100 dark:bg-slate-950 cursor-not-allowed text-slate-300 dark:text-slate-700"
+                  : "bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950"
               }`}
             >
-              {loading ? <Loader2 className="animate-spin" size={20} /> : <Send size={20} />}
-            </button>
+              {loading ? <Loader2 className="animate-spin" size={16} /> : <Send size={16} strokeWidth={2.5} />}
+            </motion.button>
+          </div>
+          <div className="text-center mt-2 text-[9px] md:text-[10px] font-bold text-slate-400 dark:text-slate-600 tracking-wider uppercase">
+            BrainBot Core Matrix v2.0 • Encrypted Thread Terminal
           </div>
         </footer>
       </main>
@@ -426,6 +521,3 @@ function LandingPage() {
 }
 
 export default LandingPage;
-
-
-
