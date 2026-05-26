@@ -9,7 +9,7 @@ function Navbar() {
   const dispatch = useDispatch();
   const mode = useSelector((state) => state.app.mode);
   const location = useLocation();
-  const [isOpen, setIsOpen] = useState(false); // Mobile menu state
+  const [isOpen, setIsOpen] = useState(false); 
 
   const navLinks = [
     { name: "Home", path: "/" },
@@ -27,7 +27,7 @@ function Navbar() {
       <nav className="max-w-6xl rounded-2xl mx-auto border border-slate-200/50 dark:border-slate-800/80 bg-white/70 dark:bg-slate-950/70 backdrop-blur-md shadow-xl shadow-slate-200/10 dark:shadow-emerald-500/5 transition-colors duration-300">
         <div className="flex items-center justify-between px-6 py-3.5">
           
-          {/* LOGO SECTION */}
+          
           <div className="flex items-center gap-6">
             <Link to="/" className="flex items-center gap-3 group">
               <div className="relative">
@@ -44,7 +44,7 @@ function Navbar() {
             </Link>
           </div>
 
-          {/* DESKTOP NAV LINKS (Hidden on Mobile) */}
+     
           <div className="hidden md:flex items-center gap-2">
             {navLinks.map((link) => {
               const isActive = location.pathname === link.path;
@@ -60,7 +60,7 @@ function Navbar() {
                 >
                   <span className="relative z-10">{link.name}</span>
                   
-                  {/* Smooth Active Background Pill */}
+                 
                   {isActive && (
                     <motion.div
                       layoutId="activeNavBackground"
@@ -69,7 +69,6 @@ function Navbar() {
                     />
                   )}
 
-                  {/* Smooth Active Indicator Dot */}
                   {isActive && (
                     <motion.span 
                       layoutId="activeNavDot"
@@ -82,9 +81,7 @@ function Navbar() {
             })}
           </div>
 
-          {/* RIGHT ACTION BUTTONS */}
           <div className="flex items-center gap-3">
-            {/* Theme Toggle Button */}
             <motion.button
               whileTap={{ scale: 0.95 }}
               whileHover={{ rotate: 12 }}
@@ -94,7 +91,6 @@ function Navbar() {
               {mode === "dark" ? <FiSun size={18} /> : <FiMoon size={18} />}
             </motion.button>
 
-            {/* Desktop Auth Buttons (Hidden on Mobile) */}
             <Link
               to="/login"
               className="hidden md:flex px-5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 hover:text-emerald-500 transition-all duration-300"
@@ -115,7 +111,6 @@ function Navbar() {
               </Link>
             </motion.div>
 
-            {/* HAMBURGER TRIGGER (Visible only on Mobile) */}
             <button
               onClick={() => setIsOpen(!isOpen)}
               className="md:hidden p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
@@ -127,7 +122,6 @@ function Navbar() {
         </div>
       </nav>
 
-      {/* MOBILE SCREEN SLIDE DOWN DRAWER */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -158,7 +152,6 @@ function Navbar() {
 
               <hr className="border-slate-200 dark:border-slate-800/60 my-1" />
 
-              {/* Mobile Auth Actions */}
               <div className="flex flex-col gap-2.5 pb-2">
                 <Link
                   to="/login"

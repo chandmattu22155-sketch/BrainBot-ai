@@ -30,16 +30,15 @@ function LandingPage() {
   const conversations = useSelector((state) => state.app.conversations);
   const error = useSelector((state) => state.app.error);
 
-  // Responsive sidebar handling on window resize
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth < 768) {
-        setIsSidebarOpen(false); // Mobile screen pr auto-collapse
+        setIsSidebarOpen(false); 
       } else {
         setIsSidebarOpen(true);
       }
     };
-    handleResize(); // Initial check
+    handleResize(); 
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
@@ -103,7 +102,7 @@ function LandingPage() {
     if (user) {
       loadConversationsList(user.uid).then(list => dispatch(setConversations(list)));
     }
-    if (window.innerWidth < 768) setIsSidebarOpen(false); // Mobile par auto close sidebar after select
+    if (window.innerWidth < 768) setIsSidebarOpen(false); 
   };
 
   const selectConversation = (convId) => {
@@ -115,7 +114,7 @@ function LandingPage() {
     loadChatsFromFirestore(user.uid, convId).then((chats) => {
       dispatch(setMessages(chats)); 
     });
-    if (window.innerWidth < 768) setIsSidebarOpen(false); // Mobile par auto close sidebar after select
+    if (window.innerWidth < 768) setIsSidebarOpen(false); 
   };
 
   const handleDeleteChat = async (e, convId) => {
@@ -204,6 +203,8 @@ function LandingPage() {
     }
   }, [user, dispatch]);
 
+
+
   return (
     <div className={`flex h-screen w-full transition-colors duration-300 bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 ${isDark ? "dark" : ""}`}>
       
@@ -214,30 +215,37 @@ function LandingPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setIsSidebarOpen(false)}
-            className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs z-30 md:hidden"
+            className="fixed inset-0 bg-slate-950/10 backdrop-blur-[1px] z-30 md:hidden"
           />
         )}
       </AnimatePresence>
 
       <aside 
-        className={`fixed md:static inset-y-0 left-0 h-screen md:h-auto z-40 flex flex-col border-r bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-900/80 backdrop-blur-xl transition-transform duration-300 ease-in-out
+        className={`fixed md:static inset-y-0 left-0 h-screen md:h-auto z-40 flex flex-col border-r bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-900/80 backdrop-blur-xl transition-all duration-300 ease-in-out select-none
           ${isSidebarOpen ? "translate-x-0 w-80 shadow-2xl md:shadow-none" : "-translate-x-full md:translate-x-0 w-0 md:w-20 overflow-hidden"}`}
       >
         <div className="p-4 flex items-center justify-between h-16 border-b border-slate-100 dark:border-slate-900 flex-shrink-0">
-          {(isSidebarOpen || window.innerWidth < 768) && (
-            <Link to="/" className="flex items-center gap-2 group">
+          {isSidebarOpen ? (
+            <Link to="/" className="flex items-center gap-2 group whitespace-nowrap">
               <Sparkles className="w-5 h-5 text-emerald-500 animate-pulse" />
               <span className="font-black text-xl tracking-tight bg-gradient-to-r from-emerald-600 to-teal-600 dark:from-emerald-400 dark:to-cyan-400 bg-clip-text text-transparent">
                 BRAINBOT AI
               </span>
             </Link>
+          ) : (
+            <div className="w-full flex justify-center">
+              <Sparkles className="w-5 h-5 text-emerald-500 animate-pulse" />
+            </div>
           )}
-          <button 
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)} 
-            className="p-2 rounded-xl transition-colors text-slate-500 hover:text-emerald-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
-            <PanelLeftClose size={20} />
-          </button>
+          
+          {isSidebarOpen && (
+            <button 
+              onClick={() => setIsSidebarOpen(false)} 
+              className="p-2 rounded-xl transition-colors text-slate-500 hover:text-emerald-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <PanelLeftClose size={20} />
+            </button>
+          )}
         </div>
 
         <div className="p-4 flex-shrink-0">
@@ -245,43 +253,50 @@ function LandingPage() {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={handleNewChat}
-            className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 py-3.5 rounded-xl font-bold text-sm tracking-wide shadow-lg shadow-emerald-500/10"
+            className="w-full flex items-center text-lg mt-2 text-white justify-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500  py-3.5 rounded-xl font-bold  tracking-wide shadow-lg shadow-emerald-500/10 whitespace-nowrap overflow-hidden"
           >
-            <Plus size={18} strokeWidth={2.5} />
-            <span>NEW AGENT NODE</span>
+            <Plus size={18} strokeWidth={2.5} className="flex-shrink-0" />
+            {isSidebarOpen && <span> ADD NEW CHAT</span>}
           </motion.button>
         </div>
 
-        <div className="px-5 mt-2 mb-2 flex-shrink-0">
-          <h3 className="text-xs font-bold tracking-widest text-slate-400 dark:text-slate-500 uppercase">Recent Matrix</h3>
+        <div className="px-5 mt-2 mb-2 flex-shrink-0 min-h-[16px]">
+          {isSidebarOpen ? (
+            <h3 className="text-xs font-bold tracking-widest text-slate-400 dark:text-slate-500 uppercase whitespace-nowrap">Recent ChatS</h3>
+          ) : (
+            <div className="border-b border-slate-200 dark:border-slate-800 w-full mx-auto" />
+          )}
         </div>
 
-        <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1 scrollbar-thin">
+        <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1 scrollbar-none overflow-x-hidden">
           <AnimatePresence>
             {conversations.map((conv) => (
               <motion.div
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
                 key={conv.id}
                 onClick={() => selectConversation(conv.id)}
-                className={`group/item w-full flex items-center justify-between p-3 rounded-xl transition-all duration-200 text-left cursor-pointer border ${
+                className={`group/item w-full flex items-center justify-between p-3 rounded-xl transition-all duration-200 text-left cursor-pointer border overflow-hidden ${
                   currentConversationId === conv.id
                     ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-semibold shadow-inner"
                     : "bg-transparent border-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="flex items-center gap-3 min-w-0 flex-1 justify-center md:justify-start">
                   <MessageSquare size={18} className={`flex-shrink-0 ${currentConversationId === conv.id ? "text-emerald-500" : "text-slate-400"}`} />
-                  <span className="truncate text-sm tracking-wide">{conv.title || "Neural History Token"}</span>
+                  {isSidebarOpen && <span className="truncate text-sm tracking-wide">{conv.title || "Neural History Token"}</span>}
                 </div>
-                <button
-                  onClick={(e) => handleDeleteChat(e, conv.id)}
-                  className="opacity-100 md:opacity-0 group-hover/item:opacity-100 p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-all ml-2"
-                  title="Purge Node"
-                >
-                  <Trash2 size={14} />
-                </button>
+                
+                {isSidebarOpen && (
+                  <button
+                    onClick={(e) => handleDeleteChat(e, conv.id)}
+                    className="opacity-100 md:opacity-0 group-hover/item:opacity-100 p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-all ml-2 flex-shrink-0"
+                    title="Purge Node"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                )}
               </motion.div>
             ))}
           </AnimatePresence>
@@ -296,14 +311,14 @@ function LandingPage() {
             {!isSidebarOpen && (
               <button 
                 onClick={() => setIsSidebarOpen(true)}
-                className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-emerald-500"
+                className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-emerald-500 transition-colors"
               >
-                <Menu size={20} />
+                <PanelLeftOpen size={20} />
               </button>
             )}
-            <h3 className="font-extrabold text-sm md:text-base tracking-wide bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-300 bg-clip-text text-transparent truncate">
-              {currentConversationId ? "Active Neural Thread" : "Core BrainBot Intelligence"}
-            </h3>
+   <h3 className="font-bold text-sm md:text-base tracking-wide text-slate-800 dark:text-slate-200 truncate">
+  {currentConversationId ? "Active Chat" : "BrainBot AI"}
+</h3>
           </div>
           
           <div className="flex items-center gap-2 md:gap-3 flex-shrink-0">
@@ -385,7 +400,7 @@ function LandingPage() {
                   ⚡
                 </div>
                 <h2 className="text-2xl md:text-3xl font-black mb-2 tracking-tight bg-gradient-to-r from-slate-900 to-slate-600 dark:from-white dark:to-slate-400 bg-clip-text text-transparent">
-                  Initiate BrainBot Protocol
+                  Welcome to BrainBot Ai
                 </h2>
                 <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto font-medium">
                   Systems fully optimized. Ask a calculation, structural component edit, or logic optimization.
@@ -514,9 +529,9 @@ function LandingPage() {
           <div className="text-center mt-2 text-[9px] md:text-[10px] font-bold text-slate-400 dark:text-slate-600 tracking-wider uppercase">
             BrainBot Core Matrix v2.0 • Encrypted Thread Terminal
           </div>
-        </footer>
-      </main>
-    </div>
+        </footer >
+      </main >
+    </div >
   );
 }
 
